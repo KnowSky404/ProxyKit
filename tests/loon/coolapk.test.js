@@ -1,0 +1,37 @@
+import { expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+
+test("Coolapk only matches the captured daily news All feed", () => {
+  const plugin = readFileSync(new URL("../../loon/plugins/coolapk.plugin", import.meta.url), "utf8");
+  const rule = plugin.split("\n").find((line) => line.includes("page\\/dataList"));
+  const rewrite = rule?.match(
+    /^response if \$\{url\} ~= \/(.+)\/i && \$\{response\.status\} == 200 then response\.json\.jq\(.+\)$/,
+  );
+  if (!rewrite) throw new Error("Expected a JSON response rewrite for the Coolapk hot feed");
+  const urlPattern = new RegExp(rewrite[1], "i");
+
+  const endpoint = "https://api.coolapk.com/v6/page/dataList";
+  const route = "#/feed/multiTagFeedList?tag=今日热点%2c每日游戏资讯";
+  const feed = encodeURIComponent(route + "&feedType=0");
+  const lowercaseEscapes = feed.replace(/%[0-9A-F]{2}/g, (escape) => escape.toLowerCase());
+  for (const url of [
+    endpoint + "?page=1&title=%E5%85%A8%E9%83%A8&url=" + feed,
+    endpoint + "?url=" + feed + "&page=2",
+    endpoint + "?page=3&url=" + lowercaseEscapes + "&title=%E5%85%A8%E9%83%A8",
+    endpoint + "?url=" + encodeURIComponent(route),
+  ]) {
+    expect(url).toMatch(urlPattern);
+  }
+
+  for (const url of [
+    endpoint + "?url=V8_JINRI_NEWS",
+    endpoint + "?url=" + encodeURIComponent("#/feed/multiTagFeedList?tag=每日游戏资讯"),
+    endpoint + "?url=" + encodeURIComponent(route + "%2c其他话题"),
+    endpoint + "?url=" + encodeURIComponent(route.replace("multiTagFeedList", "multiTagFeedListExtra")),
+    endpoint + "?otherUrl=" + feed,
+    endpoint + "Extra?url=" + feed,
+    endpoint.replace(".com/", ".com.example/") + "?url=" + feed,
+  ]) {
+    expect(url).not.toMatch(urlPattern);
+  }
+});
