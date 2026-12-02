@@ -1,15 +1,43 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 
-test("Coolapk only matches the captured daily news All feed", () => {
+function rewriteUrlPattern(path) {
   const plugin = readFileSync(new URL("../../loon/plugins/coolapk.plugin", import.meta.url), "utf8");
-  const rule = plugin.split("\n").find((line) => line.includes("page\\/dataList"));
+  const rule = plugin.split("\n").find((line) => line.startsWith("response if ") && line.includes(path.replaceAll("/", "\\/")));
   const rewrite = rule?.match(
-    /^response if \$\{url\} ~= \/(.+)\/i && \$\{response\.status\} == 200 then response\.json\.jq\(.+\)$/,
+    /^response if \$\{url\} ~= \/(.+)\/(i?) && \$\{response\.status\} == 200 then response\.json\.jq\(.+\)$/,
   );
-  if (!rewrite) throw new Error("Expected a JSON response rewrite for the Coolapk hot feed");
-  const urlPattern = new RegExp(rewrite[1], "i");
+  if (!rewrite) throw new Error("Expected a JSON response rewrite for Coolapk " + path);
+  return new RegExp(rewrite[1], rewrite[2]);
+}
 
+test("Coolapk matches only the homepage headline endpoint across pages", () => {
+  const urlPattern = rewriteUrlPattern("/v6/main/indexV8");
+  const endpoint = "https://api.coolapk.com/v6/main/indexV8";
+  for (const url of [
+    endpoint,
+    endpoint + "?page=1",
+    endpoint + "?page=1&firstItem=100&lastItem=99",
+    endpoint + "?firstItem=100&lastItem=99&page=3",
+  ]) {
+    expect(url).toMatch(urlPattern);
+  }
+
+  for (const url of [
+    endpoint + "0?page=1",
+    endpoint + "/other?page=1",
+    endpoint.replace("https:", "http:"),
+    endpoint.replace("api.", "api2."),
+    endpoint.replace(".com/", ".com.example/"),
+    endpoint.replace("main/indexV8", "main/init"),
+    endpoint.replace("main/indexV8", "page/dataList") + "?page=1",
+  ]) {
+    expect(url).not.toMatch(urlPattern);
+  }
+});
+
+test("Coolapk only matches the captured daily news All feed", () => {
+  const urlPattern = rewriteUrlPattern("/v6/page/dataList");
   const endpoint = "https://api.coolapk.com/v6/page/dataList";
   const route = "#/feed/multiTagFeedList?tag=今日热点%2c每日游戏资讯";
   const feed = encodeURIComponent(route + "&feedType=0");
