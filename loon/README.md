@@ -19,7 +19,7 @@
 
 酷安插件使用新版 Rewrite 语法，需要 **Loon 3.5.1（978）或更新版本**。YouTube 插件需要 **3.5.1（983）或更新版本**，SideStore 插件需要 **3.5.3（1007）或更新版本**。安装或更新插件前请检查版本与 Build。
 
-- [`plugins/coolapk.plugin`](plugins/coolapk.plugin) 过滤酷安开屏广告配置、评论区赞助卡及帖子详情推广卡。依据 iOS 酷安 16.7.3 抓包验证响应改写，真机显示效果待验证。
+- [`plugins/coolapk.plugin`](plugins/coolapk.plugin) 过滤酷安开屏广告配置、评论区赞助卡、帖子详情推广卡和每日热闻「全部」广告卡。响应改写已用 iOS 酷安 16.7.3 抓包回放验证。开屏和评论区已有用户真机验证，每日热闻规则待真机验证。
 - `plugins/youtube-enhance.plugin`: YouTube / YouTube Music 去广告与播放增强插件；原作者为 [Maasea](https://github.com/Maasea)，基于 [Maasea/sgmodule](https://github.com/Maasea/sgmodule) 的模块及脚本适配，使用仓库内的 Loon 专用 `scripts/youtube.request.js` 中继 InitPlayback Worker 响应，遵循 Apache-2.0 许可。
 - `plugins/youtube.plugin`: YouTube 与 YouTube Music 去广告及播放增强插件，作者为 [KnowSky404](https://github.com/KnowSky404)；当前版本仅适配 YouTube Music，YouTube 支持尚未实现。可通过远程链接直接安装，运行脚本全部托管于本项目，不调用第三方 Worker 或上游远程脚本。广告过滤、后台播放和画中画固定开启，仅向用户提供 Music 选段、升级入口及调试开关；不要与 `youtube-enhance.plugin` 同时启用。
 - [`plugins/sidestore.plugin`](plugins/sidestore.plugin): SideStore 本机回环插件，作者为 [KnowSky404](https://github.com/KnowSky404)；使用 Loon 的 `include-tun` 和 `[IP Rewrite]` 替代 SideStore 访问 `10.7.0.1` 时所需的 LocalDevVPN 回环功能。无需脚本或 MITM，当前已核对官方配置，尚未完成真机续签验证。
@@ -31,8 +31,9 @@
 - `/v6/main/init` 移除下发的开屏广告位配置并关闭回前台开屏，保留首页配置卡及其中的其他设置。
 - `/v6/feed/replyList` 只移除 `feedDetailReplySponsorCard`，保留正常评论及其顺序。
 - `/v6/feed/detail` 移除 `detailSponsorCard`，保留帖子正文、置顶评论和其他详情。
+- `/v6/page/dataList` 匹配「每日热闻 → 全部」的标签组合，只移除 `card/sponsorCard` 广告卡，保留普通帖子及顺序。
 
-插件仅改写 `api.coolapk.com` 上这三个接口的成功 JSON 响应，使用 Loon 内置 jq，无需下载脚本。启用后完全退出酷安再打开，随后进入帖子并下拉刷新评论。首次启动可能仍使用本地缓存的开屏配置，可在初始化请求命中后再次冷启动验证。
+插件仅改写 `api.coolapk.com` 上上述接口的成功 JSON 响应，使用 Loon 内置 jq，无需下载脚本。启用或更新插件后，可下拉刷新「每日热闻 → 全部」和帖子评论。首次启动可能仍使用本地缓存的开屏配置，可在初始化请求命中后再次冷启动验证。
 
 ### SideStore：替代 LocalDevVPN
 

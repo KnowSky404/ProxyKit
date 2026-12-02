@@ -1,5 +1,5 @@
 #!name=酷安
-#!desc=过滤酷安开屏广告配置、评论区赞助卡和帖子详情推广卡。
+#!desc=过滤酷安开屏广告配置、评论区赞助卡、帖子详情推广卡和每日热闻「全部」广告卡。
 #!author=KnowSky404
 #!homepage=https://github.com/KnowSky404/ProxyKit
 #!icon=https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/2d/69/f6/2d69f670-38b3-efc2-002a-942b4dc9d5f9/AppIcon-0-0-1x_U007emarketing-0-11-0-85-220.png/100x100bb.jpg
@@ -15,6 +15,9 @@
 response if ${url} ~= /^https:\/\/api\.coolapk\.com\/v6\/main\/init(\?.*)?$/ && ${response.status} == 200 then response.json.jq("def disable_splash: if type == \"object\" then del(.[\"SplashAd.Type\"], .[\"SplashAd.resumeType\"], .[\"SplashAd.hType\"]) | if has(\"SplashAd.onResume\") then .[\"SplashAd.onResume\"] |= (if type == \"string\" then \"0\" else 0 end) else . end else . end; def update_extra: . as $original | (try fromjson catch null) as $decoded | ($decoded | disable_splash) as $updated | if $updated == $decoded then $original else ($updated | tojson) end; if type == \"object\" and (.data | type == \"array\") then .data |= map(if type == \"object\" and .entityTemplate == \"configCard\" then (if has(\"extraDataArr\") then .extraDataArr |= disable_splash else . end) | (if (.extraData | type) == \"string\" then .extraData |= update_extra else . end) else . end) else . end")
 response if ${url} ~= /^https:\/\/api\.coolapk\.com\/v6\/feed\/replyList(\?.*)?$/ && ${response.status} == 200 then response.json.jq("if type == \"object\" and (.data | type == \"array\") then .data |= map(select(type != \"object\" or .entityType != \"card\" or .entityTemplate != \"feedDetailReplySponsorCard\")) else . end")
 response if ${url} ~= /^https:\/\/api\.coolapk\.com\/v6\/feed\/detail(\?.*)?$/ && ${response.status} == 200 then response.json.jq("if type == \"object\" and (.data | type == \"object\") then del(.data.detailSponsorCard) else . end")
+
+# 「全部」标签的 url 参数内嵌今日热点和每日游戏资讯，标签间的逗号有两层 URL 编码。
+response if ${url} ~= /^https:\/\/api\.coolapk\.com\/v6\/page\/dataList\?(?:[^&#]*&)*url=%23%2Ffeed%2FmultiTagFeedList%3Ftag%3D%E4%BB%8A%E6%97%A5%E7%83%AD%E7%82%B9%252c%E6%AF%8F%E6%97%A5%E6%B8%B8%E6%88%8F%E8%B5%84%E8%AE%AF(?:%26|&|$)/i && ${response.status} == 200 then response.json.jq("if type == \"object\" and (.data | type == \"array\") then .data |= map(select(type != \"object\" or .entityType != \"card\" or .entityTemplate != \"sponsorCard\")) else . end")
 
 [MITM]
 hostname = api.coolapk.com
