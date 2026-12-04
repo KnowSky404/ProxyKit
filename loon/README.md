@@ -19,6 +19,8 @@
 
 酷安插件使用新版 Rewrite 语法，需要 **Loon 3.5.1（978）或更新版本**。YouTube 插件需要 **3.5.1（983）或更新版本**，SideStore 插件需要 **3.5.3（1007）或更新版本**。安装或更新插件前请检查版本与 Build。
 
+可在 Loon 的插件详情查看版本日期，或在插件文件顶部查看 `#!date`。该字段使用北京时间的 12 位发布版本，例如 `202612041053`。`#!loon_version` 显示最低兼容版本。 [Loon 插件元数据](https://nsloon.app/docs/Plugin/#插件信息)
+
 - [`plugins/coolapk.plugin`](plugins/coolapk.plugin) 过滤酷安开屏广告配置、首页「头条」和每日热闻「全部」广告卡、评论区赞助卡及帖子详情推广卡。响应改写已用 iOS 酷安 16.7.3 抓包回放验证。评论区已有用户真机验证，开屏优化、首页「头条」和每日热闻规则待真机验证。
 - `plugins/youtube-enhance.plugin`: YouTube / YouTube Music 去广告与播放增强插件；原作者为 [Maasea](https://github.com/Maasea)，基于 [Maasea/sgmodule](https://github.com/Maasea/sgmodule) 的模块及脚本适配，使用仓库内的 Loon 专用 `scripts/youtube.request.js` 中继 InitPlayback Worker 响应，遵循 Apache-2.0 许可。
 - `plugins/youtube.plugin`: YouTube 与 YouTube Music 去广告及播放增强插件，作者为 [KnowSky404](https://github.com/KnowSky404)；当前版本仅适配 YouTube Music，YouTube 支持尚未实现。可通过远程链接直接安装，运行脚本全部托管于本项目，不调用第三方 Worker 或上游远程脚本。广告过滤、后台播放和画中画固定开启，仅向用户提供 Music 选段、升级入口及调试开关；不要与 `youtube-enhance.plugin` 同时启用。
