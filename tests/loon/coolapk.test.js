@@ -1,8 +1,33 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 
+const plugin = readFileSync(new URL("../../loon/plugins/coolapk.plugin", import.meta.url), "utf8");
+
+test("Coolapk serves an empty list only for the dedicated splash placement", () => {
+  const rule = plugin.split("\n").find((line) => line.includes("response.body.mock("));
+  const rewrite = rule?.match(
+    /^response if \$\{url\} ~= \/(.+)\/ && \$\{request\.method\} == "GET" then response\.body\.mock\("json", (".+"), 200\)$/,
+  );
+  if (!rewrite) throw new Error("Expected a GET-only mock for the Coolapk splash placement");
+  const pattern = new RegExp(rewrite[1]);
+  expect(JSON.parse(JSON.parse(rewrite[2]))).toEqual({ data: [] });
+
+  const endpoint = "https://api.coolapk.com/v6/sponsor/loadAd";
+  expect(endpoint + "?adn=gromore&count=1&pid=splash_945").toMatch(pattern);
+  expect(endpoint + "?pid=splash_945&adn=gromore").toMatch(pattern);
+  for (const url of [
+    endpoint,
+    endpoint + "?pid=splash_9450",
+    endpoint + "?pid=feed_945",
+    endpoint + "?otherpid=splash_945",
+    endpoint + "/other?pid=splash_945",
+    endpoint.replace(".com/", ".com.example/") + "?pid=splash_945",
+  ]) {
+    expect(url).not.toMatch(pattern);
+  }
+});
+
 function rewriteUrlPattern(path) {
-  const plugin = readFileSync(new URL("../../loon/plugins/coolapk.plugin", import.meta.url), "utf8");
   const rule = plugin.split("\n").find((line) => line.startsWith("response if ") && line.includes(path.replaceAll("/", "\\/")));
   const rewrite = rule?.match(
     /^response if \$\{url\} ~= \/(.+)\/(i?) && \$\{response\.status\} == 200 then response\.json\.jq\(.+\)$/,
