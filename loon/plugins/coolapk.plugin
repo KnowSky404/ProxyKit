@@ -1,11 +1,11 @@
 #!name=酷安
-#!desc=过滤酷安开屏广告配置、首页「头条」和每日热闻「全部」广告卡、评论区赞助卡及帖子详情推广卡。
+#!desc=过滤酷安开屏广告配置、首页「头条」和每日热闻「全部」广告卡、评论区赞助卡及帖子详情推广卡。更新插件后若仍偶发开屏广告，可尝试重装酷安。
 #!author=KnowSky404
 #!homepage=https://github.com/KnowSky404/ProxyKit
 #!icon=https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/2d/69/f6/2d69f670-38b3-efc2-002a-942b4dc9d5f9/AppIcon-0-0-1x_U007emarketing-0-11-0-85-220.png/100x100bb.jpg
 #!loon_version=3.5.1(978)
 #!system=iOS,iPadOS
-#!date=202612041055
+#!date=202612041126
 #!tag=去广告,酷安
 
 # Author: https://github.com/KnowSky404
