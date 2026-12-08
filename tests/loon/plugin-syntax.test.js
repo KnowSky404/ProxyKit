@@ -1,8 +1,28 @@
 import { describe, expect, test } from "bun:test";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 
 const root = new URL("../../", import.meta.url);
 const ownRawPrefix = "https://raw.githubusercontent.com/KnowSky404/ProxyKit/main/";
+
+test("each Loon plugin publishes exactly one valid calendar release version", () => {
+  const directory = new URL("loon/plugins/", root);
+  const plugins = readdirSync(directory).filter((name) => name.endsWith(".plugin"));
+  expect(plugins.length).toBeGreaterThan(0);
+  for (const name of plugins) {
+    const content = readFileSync(new URL(name, directory), "utf8");
+    const header = content.split(/^\s*\[/m, 1)[0];
+    const versions = [...header.matchAll(/^#!date=(.*)$/gm)];
+    expect(versions, name).toHaveLength(1);
+    const version = versions[0][1];
+    const match = version.match(/^([1-9]\d{3})(\d{2})(\d{2})(\d{2})(\d{2})$/);
+    expect(match, name).not.toBeNull();
+    const [, year, month, day, hour, minute] = match;
+    const iso = `${year}-${month}-${day}T${hour}:${minute}:00.000Z`;
+    const date = new Date(iso);
+    expect(Number.isFinite(date.valueOf()), name).toBe(true);
+    expect(date.toISOString(), name).toBe(iso);
+  }
+});
 
 // Validate the HTTP-only subset used by these plugins, not a full Loon parser.
 function readPlugin(name) {
