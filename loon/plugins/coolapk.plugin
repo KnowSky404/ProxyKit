@@ -1,28 +1,35 @@
 #!name=酷安
-#!desc=过滤酷安开屏广告配置、首页「头条」和每日热闻「全部」广告卡、评论区赞助卡及帖子详情推广卡。更新插件后若仍偶发开屏广告，可尝试重装酷安。
+#!desc=可独立关闭酷安开屏、评论区、帖子详情、首页「头条」和每日热闻「全部」的广告过滤。更新插件后若仍偶发开屏广告，可尝试重装酷安。
 #!author=KnowSky404
 #!homepage=https://github.com/KnowSky404/ProxyKit
 #!icon=https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/2d/69/f6/2d69f670-38b3-efc2-002a-942b4dc9d5f9/AppIcon-0-0-1x_U007emarketing-0-11-0-85-220.png/100x100bb.jpg
 #!loon_version=3.5.1(978)
 #!system=iOS,iPadOS
-#!date=202612041126
+#!date=202612091111
 #!tag=去广告,酷安
 
 # Author: https://github.com/KnowSky404
 # Keep the homepage config card and change only the splash placements and resume flag.
 # Older versions may repeat the same settings in a JSON string in extraData.
 
-[Rewrite]
-response if ${url} ~= /^https:\/\/api\.coolapk\.com\/v6\/main\/init(\?.*)?$/ && ${response.status} == 200 then response.json.jq("def disable_flag($key): if has($key) then .[$key] |= (if type == \"string\" then \"0\" elif type == \"boolean\" then false else 0 end) else . end; def disable_splash: if type == \"object\" then del(.[\"SplashAd.Type\"], .[\"SplashAd.resumeType\"], .[\"SplashAd.hType\"]) | disable_flag(\"SplashAd.onResume\") | disable_flag(\"Ad.PRELOAD\") | disable_flag(\"Ad.PRELOAD_AFTER_USE\") else . end; def update_extra: . as $original | (try fromjson catch null) as $decoded | ($decoded | disable_splash) as $updated | if $updated == $decoded then $original else ($updated | tojson) end; if type == \"object\" and (.data | type == \"array\") then .data |= map(if type == \"object\" and .entityTemplate == \"configCard\" then (if has(\"extraDataArr\") then .extraDataArr |= disable_splash else . end) | (if (.extraData | type) == \"string\" then .extraData |= update_extra else . end) else . end) else . end")
-# Return the same empty list observed for the dedicated Coolapk splash placement.
-response if ${url} ~= /^https:\/\/api\.coolapk\.com\/v6\/sponsor\/loadAd\?(?:[^&#]*&)*pid=splash_945(?:&|$)/ && ${request.method} == "GET" then response.body.mock("json", "{\"data\":[]}", 200)
-response if ${url} ~= /^https:\/\/api\.coolapk\.com\/v6\/feed\/replyList(\?.*)?$/ && ${response.status} == 200 then response.json.jq("if type == \"object\" and (.data | type == \"array\") then .data |= map(select(type != \"object\" or .entityType != \"card\" or .entityTemplate != \"feedDetailReplySponsorCard\")) else . end")
-response if ${url} ~= /^https:\/\/api\.coolapk\.com\/v6\/feed\/detail(\?.*)?$/ && ${response.status} == 200 then response.json.jq("if type == \"object\" and (.data | type == \"object\") then del(.data.detailSponsorCard) else . end")
+[Argument]
+filterSplashAds = switch,true,type=boolean,tag=过滤开屏广告,desc=控制开屏配置和开屏广告位响应
+filterReplyAds = switch,true,type=boolean,tag=过滤评论区广告,desc=移除评论区赞助卡
+filterDetailAds = switch,true,type=boolean,tag=过滤帖子详情广告,desc=移除帖子详情推广卡
+filterHeadlineAds = switch,true,type=boolean,tag=过滤首页头条广告,desc=移除首页「头条」的广告卡
+filterDailyNewsAds = switch,true,type=boolean,tag=过滤每日热闻广告,desc=移除每日热闻「全部」的广告卡
 
-response if ${url} ~= /^https:\/\/api\.coolapk\.com\/v6\/main\/indexV8(\?.*)?$/ && ${response.status} == 200 then response.json.jq("if type == \"object\" and (.data | type == \"array\") then .data |= map(select(type != \"object\" or .entityType != \"card\" or .entityTemplate != \"sponsorCard\")) else . end")
+[Rewrite]
+response if ${filterSplashAds} == true && ${url} ~= /^https:\/\/api\.coolapk\.com\/v6\/main\/init(\?.*)?$/ && ${response.status} == 200 then response.json.jq("def disable_flag($key): if has($key) then .[$key] |= (if type == \"string\" then \"0\" elif type == \"boolean\" then false else 0 end) else . end; def disable_splash: if type == \"object\" then del(.[\"SplashAd.Type\"], .[\"SplashAd.resumeType\"], .[\"SplashAd.hType\"]) | disable_flag(\"SplashAd.onResume\") | disable_flag(\"Ad.PRELOAD\") | disable_flag(\"Ad.PRELOAD_AFTER_USE\") else . end; def update_extra: . as $original | (try fromjson catch null) as $decoded | ($decoded | disable_splash) as $updated | if $updated == $decoded then $original else ($updated | tojson) end; if type == \"object\" and (.data | type == \"array\") then .data |= map(if type == \"object\" and .entityTemplate == \"configCard\" then (if has(\"extraDataArr\") then .extraDataArr |= disable_splash else . end) | (if (.extraData | type) == \"string\" then .extraData |= update_extra else . end) else . end) else . end")
+# Return the same empty list observed for the dedicated Coolapk splash placement.
+response if ${filterSplashAds} == true && ${url} ~= /^https:\/\/api\.coolapk\.com\/v6\/sponsor\/loadAd\?(?:[^&#]*&)*pid=splash_945(?:&|$)/ && ${request.method} == "GET" then response.body.mock("json", "{\"data\":[]}", 200)
+response if ${filterReplyAds} == true && ${url} ~= /^https:\/\/api\.coolapk\.com\/v6\/feed\/replyList(\?.*)?$/ && ${response.status} == 200 then response.json.jq("if type == \"object\" and (.data | type == \"array\") then .data |= map(select(type != \"object\" or .entityType != \"card\" or .entityTemplate != \"feedDetailReplySponsorCard\")) else . end")
+response if ${filterDetailAds} == true && ${url} ~= /^https:\/\/api\.coolapk\.com\/v6\/feed\/detail(\?.*)?$/ && ${response.status} == 200 then response.json.jq("if type == \"object\" and (.data | type == \"object\") then del(.data.detailSponsorCard) else . end")
+
+response if ${filterHeadlineAds} == true && ${url} ~= /^https:\/\/api\.coolapk\.com\/v6\/main\/indexV8(\?.*)?$/ && ${response.status} == 200 then response.json.jq("if type == \"object\" and (.data | type == \"array\") then .data |= map(select(type != \"object\" or .entityType != \"card\" or .entityTemplate != \"sponsorCard\")) else . end")
 
 # 「全部」标签的 url 参数内嵌今日热点和每日游戏资讯，标签间的逗号有两层 URL 编码。
-response if ${url} ~= /^https:\/\/api\.coolapk\.com\/v6\/page\/dataList\?(?:[^&#]*&)*url=%23%2Ffeed%2FmultiTagFeedList%3Ftag%3D%E4%BB%8A%E6%97%A5%E7%83%AD%E7%82%B9%252c%E6%AF%8F%E6%97%A5%E6%B8%B8%E6%88%8F%E8%B5%84%E8%AE%AF(?:%26|&|$)/i && ${response.status} == 200 then response.json.jq("if type == \"object\" and (.data | type == \"array\") then .data |= map(select(type != \"object\" or .entityType != \"card\" or .entityTemplate != \"sponsorCard\")) else . end")
+response if ${filterDailyNewsAds} == true && ${url} ~= /^https:\/\/api\.coolapk\.com\/v6\/page\/dataList\?(?:[^&#]*&)*url=%23%2Ffeed%2FmultiTagFeedList%3Ftag%3D%E4%BB%8A%E6%97%A5%E7%83%AD%E7%82%B9%252c%E6%AF%8F%E6%97%A5%E6%B8%B8%E6%88%8F%E8%B5%84%E8%AE%AF(?:%26|&|$)/i && ${response.status} == 200 then response.json.jq("if type == \"object\" and (.data | type == \"array\") then .data |= map(select(type != \"object\" or .entityType != \"card\" or .entityTemplate != \"sponsorCard\")) else . end")
 
 [MITM]
 hostname = api.coolapk.com

@@ -21,7 +21,7 @@
 
 可在 Loon 的插件详情查看版本日期，或在插件文件顶部查看 `#!date`。该字段使用北京时间的 12 位发布版本，例如 `202612041053`。`#!loon_version` 显示最低兼容版本。 [Loon 插件元数据](https://nsloon.app/docs/Plugin/#插件信息)
 
-- [`plugins/coolapk.plugin`](plugins/coolapk.plugin) 过滤酷安开屏广告配置、首页「头条」和每日热闻「全部」广告卡、评论区赞助卡及帖子详情推广卡。响应改写已用 iOS 酷安 16.7.3 抓包回放验证。评论区已有用户真机验证，开屏优化、首页「头条」和每日热闻规则待真机验证。
+- [`plugins/coolapk.plugin`](plugins/coolapk.plugin) 独立控制酷安开屏、首页「头条」、每日热闻「全部」、评论区和帖子详情的广告过滤。原有响应改写已用 iOS 酷安 16.7.3 抓包回放验证，评论区过滤已有用户真机验证。开屏优化、首页「头条」、每日热闻规则及本次新增开关仍待真机验证。
 - `plugins/youtube-enhance.plugin`: YouTube / YouTube Music 去广告与播放增强插件；原作者为 [Maasea](https://github.com/Maasea)，基于 [Maasea/sgmodule](https://github.com/Maasea/sgmodule) 的模块及脚本适配，使用仓库内的 Loon 专用 `scripts/youtube.request.js` 中继 InitPlayback Worker 响应，遵循 Apache-2.0 许可。
 - `plugins/youtube.plugin`: YouTube 与 YouTube Music 去广告及播放增强插件，作者为 [KnowSky404](https://github.com/KnowSky404)；当前版本仅适配 YouTube Music，YouTube 支持尚未实现。可通过远程链接直接安装，运行脚本全部托管于本项目，不调用第三方 Worker 或上游远程脚本。广告过滤、后台播放和画中画固定开启，仅向用户提供 Music 选段、升级入口及调试开关；不要与 `youtube-enhance.plugin` 同时启用。
 - [`plugins/sidestore.plugin`](plugins/sidestore.plugin): SideStore 本机回环插件，作者为 [KnowSky404](https://github.com/KnowSky404)；使用 Loon 的 `include-tun` 和 `[IP Rewrite]` 替代 SideStore 访问 `10.7.0.1` 时所需的 LocalDevVPN 回环功能。无需脚本或 MITM，当前已核对官方配置，尚未完成真机续签验证。
@@ -30,12 +30,15 @@
 
 在 Loon 的插件页面点「+」，粘贴远程插件链接并启用插件。启用 Loon 的 MitM，并确认系统已信任 Loon 的证书。[酷安插件链接](https://raw.githubusercontent.com/KnowSky404/ProxyKit/main/loon/plugins/coolapk.plugin)
 
-- `/v6/main/init` 移除下发的开屏广告位配置，关闭回前台开屏及酷安的广告预加载，保留首页配置卡及其他设置。
-- `/v6/sponsor/loadAd` 仅对 `pid=splash_945` 的 GET 返回空广告列表。
-- `/v6/feed/replyList` 只移除 `feedDetailReplySponsorCard`，保留正常评论及其顺序。
-- `/v6/feed/detail` 移除 `detailSponsorCard`，保留帖子正文、置顶评论和其他详情。
-- `/v6/main/indexV8` 移除首页「头条」启动、刷新及翻页响应中的顶层 `card/sponsorCard` 广告卡，保留正常帖子、轮播、刷新卡及顺序。
-- `/v6/page/dataList` 匹配「每日热闻 → 全部」的标签组合，只移除 `card/sponsorCard` 广告卡，保留普通帖子及顺序。
+在 Loon 的酷安插件详情中调整以下五个开关，默认全部开启。
+
+- **过滤开屏广告**控制 `/v6/main/init` 的开屏配置改写及 `/v6/sponsor/loadAd` 中 `pid=splash_945` 的 GET 空列表响应。配置改写关闭回前台开屏及广告预加载，保留首页配置卡和其他设置。
+- **过滤评论区广告**在 `/v6/feed/replyList` 只移除 `feedDetailReplySponsorCard`，保留正常评论及其顺序。
+- **过滤帖子详情广告**在 `/v6/feed/detail` 移除 `detailSponsorCard`，保留帖子正文、置顶评论和其他详情。
+- **过滤首页头条广告**在 `/v6/main/indexV8` 移除启动、刷新及翻页响应中的顶层 `card/sponsorCard`，保留正常帖子、轮播、刷新卡及顺序。
+- **过滤每日热闻广告**在 `/v6/page/dataList` 匹配「每日热闻 → 全部」的标签组合，只移除 `card/sponsorCard`，保留普通帖子及顺序。
+
+若更新酷安后发现正常评论缺失，可单独关闭「过滤评论区广告」并刷新评论。酷安插件会放行该接口的原始响应，其他广告过滤开关可继续开启。
 
 插件使用 Loon 内置 JSON 改写和 Mock 功能处理上述 `api.coolapk.com` 请求，无需下载脚本。启用或更新插件后，可下拉刷新「首页 → 头条」、「每日热闻 → 全部」和帖子评论。
 
