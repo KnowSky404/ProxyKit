@@ -1,11 +1,11 @@
 #!name=YouTube Enhance
-#!desc=适用于 YouTube 与 YouTube Music：去广告、画中画、后台播放及字幕翻译。
+#!desc=适用于 YouTube 与 YouTube Music：去广告、画中画、后台播放及字幕翻译。可单独关闭各列表广告过滤、账户设置改写和 InitPlayback 接管。
 #!author=Maasea（原作者） / ProxyKit（Loon 适配）
 #!homepage=https://github.com/KnowSky404/ProxyKit
 #!icon=https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/YouTube.png
 #!loon_version=3.5.1(983)
 #!system=iOS,iPadOS
-#!date=202612041055
+#!date=202612091125
 #!tag=去广告,YouTube,YouTube Music
 
 # Original author: Maasea
@@ -17,6 +17,12 @@
 # License: Apache License 2.0 (https://github.com/Maasea/sgmodule/blob/master/LICENSE)
 
 [Argument]
+filterBrowseAds = switch,true,type=boolean,tag=过滤浏览列表广告,desc=控制 browse 接口的列表广告过滤
+filterSearchAds = switch,true,type=boolean,tag=过滤搜索结果广告,desc=控制 search 接口的广告过滤
+filterNextAds = switch,true,type=boolean,tag=过滤独立推荐接口广告,desc=控制独立 next 接口的广告过滤
+filterShortsAds = switch,true,type=boolean,tag=过滤 Shorts 播放流广告,desc=过滤 Shorts 播放流中标记为广告的条目
+rewriteAccountSettings = switch,true,type=boolean,tag=改写账户设置,desc=控制后台播放和下载等设置项的注入
+handleInitPlayback = switch,true,type=boolean,tag=接管 InitPlayback,desc=同时控制 Worker 中继、播放器回退和配套的 log_event 处理
 captionLang = input,"off",tag=字幕翻译语言,desc=填写 Google Translate 语言代码；填写 off 关闭翻译
 blockUpload = switch,true,tag=屏蔽上传按钮,desc=隐藏底部导航栏中的上传按钮
 blockImmersive = switch,true,tag=屏蔽选段按钮,desc=隐藏播放器中的选段按钮
@@ -24,9 +30,15 @@ blockShorts = switch,false,tag=屏蔽 Shorts 按钮,desc=隐藏底部导航栏�
 debug = switch,false,tag=启用调试模式,desc=输出更多脚本日志，仅排查问题时开启
 
 [Script]
-response if ${url} ~= /^https:\/\/youtubei\.googleapis\.com\/youtubei\/v1\/(browse|next|player|search|reel\/reel_watch_sequence|guide|account\/get_setting|get_watch|log_event)(\?.*)?$/i then script("https://raw.githubusercontent.com/Maasea/sgmodule/master/Script/Youtube/youtube.response.js", {${captionLang}, ${blockUpload}, ${blockImmersive}, ${blockShorts}, ${debug}}) with tag="YouTube Enhance Response", requires_body=true, binary_body_mode=true, timeout=60, enable=true
-request if ${url} ~= /^https?:\/\/[\w-]+\.googlevideo\.com\/initplayback.+&ack.*/i then script("https://raw.githubusercontent.com/KnowSky404/ProxyKit/main/loon/scripts/youtube.request.js", {${captionLang}, ${blockUpload}, ${blockImmersive}, ${blockShorts}, ${debug}}) with tag="YouTube Enhance Init Playback", requires_body=true, binary_body_mode=true, timeout=60, enable=true
-request if ${url} ~= /^https:\/\/youtubei\.googleapis\.com\/youtubei\/v1\/log_event/i then script("https://raw.githubusercontent.com/KnowSky404/ProxyKit/main/loon/scripts/youtube.request.js", {${debug}}) with tag="YouTube Enhance Log Event", requires_body=true, binary_body_mode=true, timeout=60, enable=true
+response if ${url} ~= /^https:\/\/youtubei\.googleapis\.com\/youtubei\/v1\/(player|get_watch|guide)(\?.*)?$/i then script("https://raw.githubusercontent.com/Maasea/sgmodule/master/Script/Youtube/youtube.response.js", {${captionLang}, ${blockUpload}, ${blockImmersive}, ${blockShorts}, ${debug}}) with tag="YouTube Enhance Response", requires_body=true, binary_body_mode=true, timeout=60, enable=true
+response if ${url} ~= /^https:\/\/youtubei\.googleapis\.com\/youtubei\/v1\/(browse)(\?.*)?$/i then script("https://raw.githubusercontent.com/Maasea/sgmodule/master/Script/Youtube/youtube.response.js", {${captionLang}, ${blockUpload}, ${blockImmersive}, ${blockShorts}, ${debug}}) with tag="YouTube Enhance Browse Ads", requires_body=true, binary_body_mode=true, timeout=60, enable=${filterBrowseAds}
+response if ${url} ~= /^https:\/\/youtubei\.googleapis\.com\/youtubei\/v1\/(search)(\?.*)?$/i then script("https://raw.githubusercontent.com/Maasea/sgmodule/master/Script/Youtube/youtube.response.js", {${captionLang}, ${blockUpload}, ${blockImmersive}, ${blockShorts}, ${debug}}) with tag="YouTube Enhance Search Ads", requires_body=true, binary_body_mode=true, timeout=60, enable=${filterSearchAds}
+response if ${url} ~= /^https:\/\/youtubei\.googleapis\.com\/youtubei\/v1\/(next)(\?.*)?$/i then script("https://raw.githubusercontent.com/Maasea/sgmodule/master/Script/Youtube/youtube.response.js", {${captionLang}, ${blockUpload}, ${blockImmersive}, ${blockShorts}, ${debug}}) with tag="YouTube Enhance Next Ads", requires_body=true, binary_body_mode=true, timeout=60, enable=${filterNextAds}
+response if ${url} ~= /^https:\/\/youtubei\.googleapis\.com\/youtubei\/v1\/(reel\/reel_watch_sequence)(\?.*)?$/i then script("https://raw.githubusercontent.com/Maasea/sgmodule/master/Script/Youtube/youtube.response.js", {${captionLang}, ${blockUpload}, ${blockImmersive}, ${blockShorts}, ${debug}}) with tag="YouTube Enhance Shorts Ads", requires_body=true, binary_body_mode=true, timeout=60, enable=${filterShortsAds}
+response if ${url} ~= /^https:\/\/youtubei\.googleapis\.com\/youtubei\/v1\/(account\/get_setting)(\?.*)?$/i then script("https://raw.githubusercontent.com/Maasea/sgmodule/master/Script/Youtube/youtube.response.js", {${captionLang}, ${blockUpload}, ${blockImmersive}, ${blockShorts}, ${debug}}) with tag="YouTube Enhance Account Settings", requires_body=true, binary_body_mode=true, timeout=60, enable=${rewriteAccountSettings}
+response if ${url} ~= /^https:\/\/youtubei\.googleapis\.com\/youtubei\/v1\/(log_event)(\?.*)?$/i then script("https://raw.githubusercontent.com/Maasea/sgmodule/master/Script/Youtube/youtube.response.js", {${captionLang}, ${blockUpload}, ${blockImmersive}, ${blockShorts}, ${debug}}) with tag="YouTube Enhance Playback Config", requires_body=true, binary_body_mode=true, timeout=60, enable=${handleInitPlayback}
+request if ${url} ~= /^https?:\/\/[\w-]+\.googlevideo\.com\/initplayback.+&ack.*/i then script("https://raw.githubusercontent.com/KnowSky404/ProxyKit/main/loon/scripts/youtube.request.js", {${captionLang}, ${blockUpload}, ${blockImmersive}, ${blockShorts}, ${debug}}) with tag="YouTube Enhance Init Playback", requires_body=true, binary_body_mode=true, timeout=60, enable=${handleInitPlayback}
+request if ${url} ~= /^https:\/\/youtubei\.googleapis\.com\/youtubei\/v1\/log_event/i then script("https://raw.githubusercontent.com/KnowSky404/ProxyKit/main/loon/scripts/youtube.request.js", {${debug}}) with tag="YouTube Enhance Log Event", requires_body=true, binary_body_mode=true, timeout=60, enable=${handleInitPlayback}
 
 [MITM]
 hostname = *.googlevideo.com, youtubei.googleapis.com
