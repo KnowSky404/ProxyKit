@@ -22,7 +22,7 @@
 可在 Loon 的插件详情查看版本日期，或在插件文件顶部查看 `#!date`。该字段使用北京时间的 12 位发布版本，例如 `202612041053`。`#!loon_version` 显示最低兼容版本。 [Loon 插件元数据](https://nsloon.app/docs/Plugin/#插件信息)
 
 - [`plugins/coolapk.plugin`](plugins/coolapk.plugin) 独立控制酷安开屏、首页「头条」、每日热闻「全部」、评论区和帖子详情的广告过滤。原有响应改写已用 iOS 酷安 16.7.3 抓包回放验证，评论区过滤已有用户真机验证。开屏优化、首页「头条」、每日热闻规则及本次新增开关仍待真机验证。
-- `plugins/youtube-enhance.plugin`: YouTube / YouTube Music 去广告与播放增强插件；原作者为 [Maasea](https://github.com/Maasea)，基于 [Maasea/sgmodule](https://github.com/Maasea/sgmodule) 的模块及脚本适配，使用仓库内的 Loon 专用 `scripts/youtube.request.js` 中继 InitPlayback Worker 响应，遵循 Apache-2.0 许可。
+- [`plugins/youtube-enhance.plugin`](plugins/youtube-enhance.plugin) 提供 YouTube / YouTube Music 去广告与播放增强。可单独关闭各列表广告过滤、账户设置改写和 InitPlayback 接管。原作者为 Maasea，遵循 Apache-2.0 许可。 [上游项目](https://github.com/Maasea/sgmodule)
 - `plugins/youtube.plugin`: YouTube 与 YouTube Music 去广告及播放增强插件，作者为 [KnowSky404](https://github.com/KnowSky404)；当前版本仅适配 YouTube Music，YouTube 支持尚未实现。可通过远程链接直接安装，运行脚本全部托管于本项目，不调用第三方 Worker 或上游远程脚本。广告过滤、后台播放和画中画固定开启，仅向用户提供 Music 选段、升级入口及调试开关；不要与 `youtube-enhance.plugin` 同时启用。
 - [`plugins/sidestore.plugin`](plugins/sidestore.plugin): SideStore 本机回环插件，作者为 [KnowSky404](https://github.com/KnowSky404)；使用 Loon 的 `include-tun` 和 `[IP Rewrite]` 替代 SideStore 访问 `10.7.0.1` 时所需的 LocalDevVPN 回环功能。无需脚本或 MITM，当前已核对官方配置，尚未完成真机续签验证。
 
@@ -44,6 +44,19 @@
 
 如果更新插件后开屏广告仍偶发，先完全退出酷安再冷启动。若仍复发，可尝试卸载并重装酷安，重装前请先保存需要的本地数据。有用户反馈重装后恢复正常，是否与旧缓存有关仍待确认。
 
+### YouTube Enhance
+
+在 Loon 的插件详情中可调整以下开关，默认全部开启。
+
+- **过滤浏览列表广告**作用于 `browse`，包括首页等使用该接口的列表。
+- **过滤搜索结果广告**作用于 `search`。
+- **过滤独立推荐接口广告**作用于独立的 `next` 请求。`get_watch` 响应内的推荐与播放器一同处理，继续由原有播放器规则控制。
+- **过滤 Shorts 播放流广告**作用于 `reel/reel_watch_sequence`。已有的「屏蔽 Shorts 按钮」开关独立控制导航入口，默认关闭。
+- **改写账户设置**作用于 `account/get_setting`，控制后台播放和下载等设置项的注入。播放器的后台播放、画中画和广告过滤仍由共用的播放器规则处理。
+- **接管 InitPlayback**同时控制 InitPlayback 的 Worker 中继、触发播放器回退的逻辑，以及 `log_event` 的请求头处理和播放配置读取。关闭后这些请求和响应由 App 按原流程处理，其他规则可继续运行。
+
+已有的上传按钮、选段按钮、字幕语言和调试设置可继续使用。字幕语言填写 `off` 可关闭翻译。新开关已通过本地配置回归测试，仍待 Loon 真机验证。 [YouTube Enhance 插件链接](https://raw.githubusercontent.com/KnowSky404/ProxyKit/main/loon/plugins/youtube-enhance.plugin)
+
 ### SideStore：替代 LocalDevVPN
 
 参考 [Luke 的博客](https://bssn520.github.io/p/22/)，配置语法与最低版本以 [Loon 官方插件文档](https://nsloon.app/docs/Plugin/#ip-rewrite)、[通用配置文档](https://nsloon.app/docs/General/#include-tun)及 [3.5.3（1007）官方发布示例](https://t.me/s/loonnews?q=1007)为依据。本插件仅适配 Loon，目标为 SideStore 使用默认地址 `10.7.0.1` 的本机连接。
@@ -64,6 +77,8 @@ ipv6-vif = off
 10.7.0.1 = reflect
 ```
 
+包含路由和反射规则共同实现同一个回环功能，由 SideStore 插件的总开关一起启停。
+
 `include-tun` 将单个 IPv4 地址纳入 TUN，与原有包含路由合并；`reflect` 对命中的数据包交换源、目的 IP 并回注本机，端口与载荷保持原样，先于分流规则、HTTP Rewrite、脚本和 MITM 执行，因此无需添加 `DIRECT` 规则。该插件沿用官方示例关闭 IPv6 VIF，**影响整个 Loon TUN 的 IPv6 虚拟接口**；关闭插件并重连后，若其他插件没有声明 `off`，则恢复主配置中的模式。这不等于关闭系统全部 IPv6，也不修改 `ip-mode`。
 
 若设备仍不可达，先检查 Build、插件启用状态和 VPN 是否已重连，再检查是否有更靠前的插件对 `10.7.0.1` 声明了其他 IP Rewrite 动作。按当前官方文档，`include-tun = 10.7.0.1/32` 优先于相同的 `bypass-tun` 条目，也比 `10.0.0.0/8` 更具体，无需为此删除整个私网绕过配置。若 SideStore 使用自定义目标地址，本插件的默认配置不适用，需按实际目标同时调整包含路由与回环地址。
@@ -79,7 +94,7 @@ ipv6-vif = off
 ## Rewrite / Script 语法
 
 - 按 [Loon 新版 Script 文档](https://nsloon.app/docs/Script/script_v2/) 使用 `request/response if ... then script(...) with ...`。URL 正则显式保留 `i` 标志，以延续旧配置忽略大小写的匹配行为；Body 属性使用 `requires_body`、`binary_body_mode`。
-- 插件参数使用 `script("路径", {${参数名}})` 传入，脚本仍收到包含原参数名及类型的 `$argument` 对象。迁移保留原有匹配顺序、脚本地址、60 秒超时和开关默认值，JavaScript 业务逻辑不变；兼容插件 `youtube-enhance.plugin` 也仅更新配置语法与最低版本。
+- 插件参数使用 `script("路径", {${参数名}})` 传入，脚本收到包含原参数名及类型的 `$argument` 对象。YouTube Enhance 的整条规则通过 `enable=${参数名}` 启停，沿用原有脚本、参数和 60 秒超时。
 - 酷安插件按新版 Rewrite 语法使用 `response if ... then response.json.jq(...)`。该语法从 Loon 3.5.1（978）起支持。[Loon 新版 Rewrite 文档](https://nsloon.app/docs/Rewrite/rewrite_v2/)
 - 本地回归验证：在仓库根目录运行 `bun test tests/loon`。测试检查配置约束和模拟脚本行为，不能替代 Loon 真机导入及播放验证。
 
